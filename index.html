@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VibeTunes - Your Music Streaming App</title>
+  <meta name="description" content="Stream your favorite music with VibeTunes - a modern music player with beautiful UI and smooth experience" />
+  <style>
+    /* (your existing CSS — unchanged) */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: hsl(250, 60%, 8%);
+      color: hsl(280, 10%, 95%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    #app-header { text-align: center; padding: 40px 20px; margin-bottom: 40px; }
+    #app-name {
+      font-size: 3rem; font-weight: bold;
+      background: linear-gradient(135deg, hsl(320, 90%, 60%), hsl(200, 90%, 55%));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 30px;
+    }
+    #search-container { position: relative; max-width: 500px; margin: 0 auto; }
+    #search-bar {
+      width: 100%;
+      padding: 20px 20px 20px 50px;
+      background: hsl(250, 40%, 20%);
+      border: 1px solid hsl(250, 30%, 25%);
+      border-radius: 50px;
+      color: hsl(280, 10%, 95%);
+      font-size: 16px;
+      outline: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #search-bar:focus { border-color: hsl(320, 90%, 60%); box-shadow: 0 0 0 3px rgba(255,105,180,0.12); }
+    #search-bar::placeholder { color: hsl(280, 10%, 65%); }
+    .search-icon { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: hsl(280, 10%, 65%); }
+    #music-player { max-width: 450px; margin: 0 auto 60px; background: hsl(250, 45%, 15%); border-radius: 30px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    #album-cover { border-radius: 20px; overflow: hidden; margin-bottom: 30px; box-shadow: 0 8px 32px rgba(255,105,180,0.15); }
+    #album-cover img { width: 100%; display: block; aspect-ratio: 1; object-fit: cover; }
+    #song-info { text-align: center; margin-bottom: 30px; }
+    #song-title { font-size: 1.75rem; font-weight: bold; margin-bottom: 10px; }
+    #artist-name { font-size: 1.125rem; color: hsl(280, 10%, 65%); }
+    #progress-section { margin-bottom: 30px; }
+    #progress-bar-container { position: relative; height: 6px; background: hsl(250, 40%, 20%); border-radius: 10px; cursor: pointer; margin-bottom: 10px; }
+    .progress-fill { height: 100%; background: linear-gradient(135deg, hsl(320, 90%, 60%), hsl(200, 90%, 55%)); border-radius: 10px; width: 33%; transition: width 0.1s ease; }
+    .time-display { display: flex; justify-content: space-between; font-size: 0.875rem; color: hsl(280, 10%, 65%); }
+    #player-controls { display: flex; align-items: center; justify-content: center; gap: 20px; }
+    button { background: none; border: none; cursor: pointer; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    #play-button { width: 64px; height: 64px; background: linear-gradient(135deg, hsl(320, 90%, 60%), hsl(200, 90%, 55%)); box-shadow: 0 0 40px rgba(255,105,180,0.25); color: white; }
+    #play-button:hover { transform: scale(1.05); }
+    #next-button { width: 56px; height: 56px; background: hsl(250, 40%, 20%); color: hsl(280, 10%, 95%); }
+    #next-button:hover { transform: scale(1.05); background: hsl(250, 40%, 25%); }
+    #top-tracks-section { margin-top: 60px; }
+    #top-tracks-section h3 { font-size: 1.5rem; font-weight: bold; margin-bottom: 30px; padding: 0 20px; }
+    #tracks-container { display: flex; gap: 20px; overflow-x: auto; padding: 0 20px 20px; scrollbar-width: none; -ms-overflow-style: none; }
+    #tracks-container::-webkit-scrollbar { display: none; }
+    .track-item { flex-shrink: 0; width: 160px; cursor: pointer; transition: all 0.3s; }
+    .track-cover { position: relative; border-radius: 15px; overflow: hidden; margin-bottom: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    .track-cover img { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform 0.3s; }
+    .track-item:hover .track-cover img { transform: scale(1.06); }
+    .track-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.6), transparent); opacity: 0; transition: opacity 0.3s; }
+    .track-item:hover .track-overlay { opacity: 1; }
+    .track-title { font-size: 0.875rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 768px) {
+      #app-name { font-size: 2rem; }
+      #music-player { padding: 30px; }
+      #song-title { font-size: 1.5rem; }
+      .track-item { width: 140px; }
+    }
+    svg { width: 24px; height: 24px; }
+    .no-results { padding: 20px; text-align: center; color: hsl(280, 10%, 65%); }
+    .track-item.active { transform: translateY(-6px); box-shadow: 0 12px 36px rgba(255,105,180,0.12); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header id="app-header">
+      <h1 id="app-name">VibeTunes</h1>
+      <div id="search-container">
+        <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+        <input id="search-bar" type="text" placeholder="Search for songs, artists..." aria-label="Search for songs or artists">
+      </div>
+    </header>
+
+    <div id="music-player">
+      <div id="album-cover">
+        <img id="main-cover" src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=400&fit=crop" alt="Current song cover - Midnight Dreams">
+      </div>
+
+      <div id="song-info">
+        <h2 id="song-title">Midnight Dreams</h2>
+        <p id="artist-name">The Neon Lights</p>
+      </div>
+
+      <div id="progress-section">
+        <div id="progress-bar-container" title="Click to seek">
+          <div id="progress-fill" class="progress-fill" style="width:33%"></div>
+        </div>
+        <div class="time-display">
+          <span id="current-time">0:00</span>
+          <span id="total-time">0:30</span>
+        </div>
+      </div>
+
+      <div id="player-controls">
+        <button id="play-button" aria-label="Play or pause">
+          <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <svg id="pause-icon" style="display:none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+        </button>
+        <button id="next-button" aria-label="Next track">
+          <svg id="next-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 4 15 12 5 20 5 4"></polygon>
+            <line x1="19" y1="5" x2="19" y2="19"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="top-tracks-section">
+      <h3>Top Tracks</h3>
+      <div id="tracks-container">
+        <!-- Dynamic results injected here -->
+        <div class="no-results" id="no-results">Search to load real tracks from Deezer...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== Configuration ======
+    // NOTE: You can replace CORS_PROXY with your own proxy if preferred.
+    const CORS_PROXY = "https://corsproxy.io/?";
+    const DEEZER_SEARCH = "https://api.deezer.com/search?q=";
+    const RESULTS_LIMIT = 5;        // you chose 5
+    const DEBOUNCE_MS = 450;
+
+    // ====== State ======
+    let songs = [];                // array of fetched songs
+    let currentIndex = -1;         // -1 = nothing selected
+    let audio = new Audio();       // single audio element
+    let isPlaying = false;
+    let debounceTimer = null;
+
+    // ====== Elements ======
+    const searchBar = document.getElementById('search-bar');
+    const tracksContainer = document.getElementById('tracks-container');
+    const noResults = document.getElementById('no-results');
+    const mainCover = document.getElementById('main-cover');
+    const songTitle = document.getElementById('song-title');
+    const artistName = document.getElementById('artist-name');
+    const playButton = document.getElementById('play-button');
+    const playIcon = document.getElementById('play-icon');
+    const pauseIcon = document.getElementById('pause-icon');
+    const nextButton = document.getElementById('next-button');
+    const progressFill = document.getElementById('progress-fill');
+    const progressBarContainer = document.getElementById('progress-bar-container');
+    const currentTimeEl = document.getElementById('current-time');
+    const totalTimeEl = document.getElementById('total-time');
+
+    // ====== Helpers ======
+    function formatTime(sec) {
+      if (!sec || isNaN(sec)) return '0:00';
+      const s = Math.floor(sec % 60);
+      const m = Math.floor(sec / 60);
+      return m + ":" + (s < 10 ? '0' + s : s);
+    }
+
+    function setActiveTrackUI(index) {
+      // remove active class
+      document.querySelectorAll('.track-item').forEach((el, i) => {
+        el.classList.toggle('active', i === index);
+      });
+    }
+
+    function updatePlayerUIForIndex(index) {
+      if (index < 0 || !songs[index]) return;
+      const s = songs[index];
+      mainCover.src = s.cover || mainCover.src;
+      mainCover.alt = `Cover — ${s.title}`;
+      songTitle.textContent = s.title;
+      artistName.textContent = s.artist;
+      totalTimeEl.textContent = formatTime(30); // Deezer previews are 30s
+    }
+
+    // ====== Fetching (live search) ======
+    async function fetchDeezer(query) {
+      if (!query || query.trim().length === 0) {
+        songs = [];
+        renderTracks();
+        return;
+      }
+      try {
+        const url = CORS_PROXY + encodeURIComponent(DEEZER_SEARCH + encodeURIComponent(query) + "&limit=" + RESULTS_LIMIT);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Network response not ok');
+        const data = await res.json();
+        // Deezer returns data.data
+        songs = (data.data || []).slice(0, RESULTS_LIMIT).map(track => ({
+          title: track.title,
+          artist: track.artist && track.artist.name ? track.artist.name : 'Unknown',
+          preview: track.preview,               // 30s mp3
+          cover: (track.album && (track.album.cover || track.album.cover_big || track.album.cover_medium)) || ''
+        }));
+        currentIndex = -1;
+        renderTracks();
+      } catch (err) {
+        console.error('Fetch error', err);
+        tracksContainer.innerHTML = `<div class="no-results">Unable to fetch results. Try again or use a different query.</div>`;
+      }
+    }
+
+    // ====== Render results into Top Tracks section ======
+    function renderTracks() {
+      tracksContainer.innerHTML = '';
+      if (!songs || songs.length === 0) {
+        tracksContainer.appendChild(noResults);
+        noResults.textContent = 'No results — try another search.';
+        return;
+      }
+      songs.forEach((s, i) => {
+        const item = document.createElement('div');
+        item.className = 'track-item';
+        item.dataset.index = i;
+
+        const coverWrap = document.createElement('div');
+        coverWrap.className = 'track-cover';
+
+        const img = document.createElement('img');
+        img.src = s.cover || 'https://via.placeholder.com/300?text=No+cover';
+        img.alt = `${s.title} — cover`;
+
+        const overlay = document.createElement('div');
+        overlay.className = 'track-overlay';
+
+        coverWrap.appendChild(img);
+        coverWrap.appendChild(overlay);
+
+        const titleP = document.createElement('p');
+        titleP.className = 'track-title';
+        titleP.textContent = s.title;
+
+        item.appendChild(coverWrap);
+        item.appendChild(titleP);
+
+        item.addEventListener('click', function () {
+          const idx = Number(this.dataset.index);
+          selectAndPlay(idx);
+        });
+
+        tracksContainer.appendChild(item);
+      });
+    }
+
+    // ====== Select and play a track (user action required to start) ======
+    function selectAndPlay(index) {
+      if (!songs[index]) return;
+      currentIndex = index;
+      audio.src = songs[index].preview;
+      audio.currentTime = 0;
+      // update UI
+      updatePlayerUIForIndex(index);
+      setActiveTrackUI(index);
+      // start playback
+      audio.play().then(() => {
+        isPlaying = true;
+        playIcon.style.display = 'none';
+        pauseIcon.style.display = 'block';
+      }).catch(err => {
+        // Play might be blocked by browser if not gesture-initiated; but we are within click so should be ok
+        console.warn('Play failed:', err);
+      });
+    }
+
+    // ====== Play/Pause button behavior ======
+    playButton.addEventListener('click', function () {
+      if (currentIndex === -1) {
+        // no track selected — do nothing (user must click a track)
+        // optional: pick first track (commented)
+        // if (songs.length) { selectAndPlay(0); return; }
+        console.log('No track selected. Click a track to start playback.');
+        return;
+      }
+      if (!audio.src) {
+        audio.src = songs[currentIndex].preview;
+      }
+      if (audio.paused) {
+        audio.play();
+      } else {
+        audio.pause();
+      }
+    });
+
+    audio.addEventListener('play', () => {
+      isPlaying = true;
+      playIcon.style.display = 'none';
+      pauseIcon.style.display = 'block';
+    });
+
+    audio.addEventListener('pause', () => {
+      isPlaying = false;
+      playIcon.style.display = 'block';
+      pauseIcon.style.display = 'none';
+    });
+
+    // ====== Next button behavior ======
+    nextButton.addEventListener('click', () => {
+      if (!songs.length) return;
+      // If no selection, select first
+      let next = currentIndex + 1;
+      if (next >= songs.length) next = 0;
+      selectAndPlay(next);
+    });
+
+    // ====== Progress / time updates ======
+    audio.addEventListener('timeupdate', () => {
+      const dur = audio.duration || 30; // fallback
+      const cur = audio.currentTime || 0;
+      const pct = (cur / dur) * 100;
+      progressFill.style.width = pct + '%';
+      currentTimeEl.textContent = formatTime(cur);
+      totalTimeEl.textContent = formatTime(dur);
+    });
+
+    audio.addEventListener('ended', () => {
+      // Move to next track automatically
+      let next = currentIndex + 1;
+      if (next >= songs.length) {
+        next = -1;
+        // stop playback and reset UI
+        isPlaying = false;
+        playIcon.style.display = 'block';
+        pauseIcon.style.display = 'none';
+        progressFill.style.width = '0%';
+        currentTimeEl.textContent = formatTime(0);
+        // optionally re-select first track: comment out for now
+        // selectAndPlay(0);
+      } else {
+        selectAndPlay(next);
+      }
+    });
+
+    // Seek on click inside progress bar container
+    progressBarContainer.addEventListener('click', function (e) {
+      if (!audio.src) return; // nothing to seek
+      const rect = this.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const percentage = clickX / rect.width;
+      const dur = audio.duration || 30;
+      audio.currentTime = Math.max(0, Math.min(dur, percentage * dur));
+    });
+
+    // ====== Live search input with debounce ======
+    searchBar.addEventListener('input', function (e) {
+      const q = e.target.value;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        fetchDeezer(q.trim());
+      }, DEBOUNCE_MS);
+    });
+
+    // ====== Initial small hint / placeholder state ======
+    // (no auto-load; user must search/click)
+    function init() {
+      noResults.textContent = 'Search to load real tracks from Deezer...';
+      // set default total time to 30s (preview length)
+      totalTimeEl.textContent = formatTime(30);
+      currentTimeEl.textContent = formatTime(0);
+      progressFill.style.width = '0%';
+    }
+
+    init();
+  </script>
+</body>
+</html>
